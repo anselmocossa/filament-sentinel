@@ -22,6 +22,10 @@ class SentinelPlugin implements Plugin
 
     protected bool|Closure|null $livewireOverlay = null;
 
+    protected string|Closure|null $windowStyle = null;
+
+    protected string|Closure|null $windowPosition = null;
+
     protected string|Closure|null $supportUrl = null;
 
     protected string|Closure|null $homeUrl = null;
@@ -76,6 +80,8 @@ class SentinelPlugin implements Plugin
             'sentinel.request_id.enabled' => $this->requestId === null ? null : (bool) value($this->requestId),
             'sentinel.show_exception_details' => $this->showExceptionDetails === null ? null : (bool) value($this->showExceptionDetails),
             'sentinel.livewire_overlay' => $this->livewireOverlay === null ? null : (bool) value($this->livewireOverlay),
+            'sentinel.window.style' => value($this->windowStyle),
+            'sentinel.window.position' => value($this->windowPosition),
             'sentinel.support_url' => value($this->supportUrl),
             'sentinel.home_url' => value($this->homeUrl),
             'sentinel.codes' => value($this->codes),
@@ -167,11 +173,48 @@ class SentinelPlugin implements Plugin
     }
 
     /**
+     * Where the docked 500 window sits: bottom-left (default), bottom-right,
+     * top-left, top-right, top-center, bottom-center or center.
+     */
+    public function windowPosition(string|Closure $position): static
+    {
+        $this->windowPosition = $position;
+
+        return $this;
+    }
+
+    /**
+     * Render the 500 as a full page like the other error codes, instead of the
+     * small docked window. Pass false to force the window style.
+     */
+    public function fullPage(bool|Closure $condition = true): static
+    {
+        $this->windowStyle = $condition instanceof Closure
+            ? fn (): string => value($condition) ? 'page' : 'window'
+            : ($condition ? 'page' : 'window');
+
+        return $this;
+    }
+
+    /**
      * URL or mailto: for the "Contact support" action.
      */
     public function supportUrl(string|Closure|null $url): static
     {
         $this->supportUrl = $url;
+
+        return $this;
+    }
+
+    /**
+     * Support email address — a convenience for {@see static::supportUrl()} that
+     * wraps the address in a mailto: link for the "Contact support" action.
+     */
+    public function email(string|Closure $email): static
+    {
+        $this->supportUrl = $email instanceof Closure
+            ? fn (): string => 'mailto:'.value($email)
+            : 'mailto:'.$email;
 
         return $this;
     }

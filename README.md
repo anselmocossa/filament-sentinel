@@ -83,7 +83,8 @@ public function panel(Panel $panel): Panel
             SentinelPlugin::make()
                 ->brand('Acme')                 // defaults to the panel/app name
                 ->messagePrefix('ACM')           // ACM-500-087
-                ->supportUrl('mailto:help@acme.test')
+                ->windowPosition('bottom-right')  // or ->fullPage() for a full-page 500
+                ->email('help@acme.test')        // "Contact support" mailto:
                 ->homeUrl('/admin'),
         ]);
 }
@@ -106,6 +107,8 @@ php artisan vendor:publish --tag=sentinel-config
 | `message_number.prefix` | Message-number prefix | `SNT` |
 | `request_id.enabled` | Show and assign a request id | `true` |
 | `show_exception_details` | Reveal the real exception on 500: `null` follows `APP_DEBUG`, `true` always, `false` never | `null` |
+| `window.style` | 500 presentation: `window` (small docked) or `page` (full page, like the other codes) | `window` |
+| `window.position` | Docked window placement: `bottom-left`, `bottom-right`, `top-left`, `top-right`, `top-center`, `bottom-center`, `center` | `bottom-left` |
 | `support_url` | URL / `mailto:` for "Contact support" | `null` |
 | `home_url` | Destination of the primary button | `/` |
 
@@ -121,16 +124,41 @@ falls back to `config/sentinel.php`.
 | `->messageNumbers($bool)` | Toggle message numbers |
 | `->requestId($bool)` | Toggle the request id |
 | `->showExceptionDetails($bool)` | Force the 500 exception panel on (`true`) or off (`false`); omit to follow `APP_DEBUG` |
+| `->windowPosition($position)` | Where the docked 500 window sits (`center`, `top-right`, …) |
+| `->fullPage($bool = true)` | Render the 500 as a full page like the other codes |
 | `->supportUrl($url)` | "Contact support" link |
+| `->email($address)` | "Contact support" as a `mailto:` link |
 | `->homeUrl($url)` | Primary "back to safety" destination |
 | `->codes($array)` | Status codes to brand |
 | `->enabled($bool)` | Disable the whole package |
 
-## Overriding a page
+## Publishing & customization
+
+```bash
+php artisan vendor:publish --tag=sentinel-config        # config/sentinel.php
+php artisan vendor:publish --tag=sentinel-translations  # lang files to edit the wording
+php artisan vendor:publish --tag=sentinel-views         # the Blade views, to restyle
+```
+
+### Overriding a page
 
 Because the pages register as the default `errors::{code}` views, you override any of
 them the standard Laravel way — add your own `resources/views/errors/404.blade.php`
 and it wins.
+
+### Eject — keep the pages after removing the plugin
+
+```bash
+php artisan vendor:publish --tag=sentinel-errors
+```
+
+This drops a **self-contained** set of error pages (500, 403, 404, 419, 503) straight
+into `resources/views/errors/`. They have **no dependency on this package — or even on
+Filament** (their own palette, inlined styles and icons, only Laravel core for the
+message number, request id and exception detail), so they stay branded and keep
+working even after you `composer remove` the plugin. From then on they are yours to
+edit. The published copies live in your app, so they take precedence over the plugin
+immediately.
 
 ## Testing
 

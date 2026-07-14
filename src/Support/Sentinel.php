@@ -10,7 +10,36 @@ use Throwable;
 
 class Sentinel
 {
+    /**
+     * Docked-window placements for the 500 window.
+     *
+     * @var array<int, string>
+     */
+    public const POSITIONS = [
+        'bottom-left', 'bottom-right', 'top-left', 'top-right',
+        'top-center', 'bottom-center', 'center',
+    ];
+
     protected static ?string $requestId = null;
+
+    /**
+     * Whether the 500 is rendered as a full page (like the other codes) rather
+     * than the small docked window.
+     */
+    public static function rendersFullPage(): bool
+    {
+        return config('sentinel.window.style', 'window') === 'page';
+    }
+
+    /**
+     * The docked window placement, validated against {@see static::POSITIONS}.
+     */
+    public static function windowPosition(): string
+    {
+        $position = (string) config('sentinel.window.position', 'bottom-left');
+
+        return in_array($position, static::POSITIONS, true) ? $position : 'bottom-left';
+    }
 
     /**
      * Generate a fresh, short request identifier.

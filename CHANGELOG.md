@@ -31,6 +31,20 @@ First public release.
   500 as a small window **over the real page** — the page stays fully visible,
   dismissible by clicking outside or pressing Escape. Falls back cleanly to the
   debugger in local/debug mode. Toggle with `->livewireOverlay(false)`.
+- **Two 500 presentations**, chosen with `->fullPage()` / `config('sentinel.window.style')`:
+  the docked `window` (default) or a full `page` like the other codes — on a
+  Livewire error the full page then takes over the document, exactly like landing
+  on a real error page.
+- **Window placement** via `->windowPosition()` / `config('sentinel.window.position')`:
+  `bottom-left` (default), `bottom-right`, `top-left`, `top-right`, `top-center`,
+  `bottom-center` or `center`.
+- **Publishing**: `sentinel-config`, `sentinel-translations` and `sentinel-views`
+  tags, plus a **`sentinel-errors` "eject"** tag that publishes a self-contained
+  set of error pages into `resources/views/errors/` — no dependency on the plugin
+  or even on Filament, so the branded pages keep working after the plugin is
+  removed.
+- **`->email()`** convenience for the "Contact support" action (wraps the address
+  in a `mailto:` link).
 - All pages read Filament's **own colour variables** (`--gray-*`, `--danger-*`,
   …) and the `.fi-body` background, so they match the panel's exact theme in
   light and dark — no bespoke palette.

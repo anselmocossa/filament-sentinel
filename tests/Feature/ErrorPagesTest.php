@@ -46,6 +46,17 @@ it('never leaks exception details when not in debug', function () {
     expect($html)->not->toContain('secret-detail');
 });
 
+it('ships self-contained eject views with no plugin or Filament dependency', function (string $file) {
+    $source = file_get_contents(__DIR__."/../../resources/eject/errors/{$file}");
+
+    expect($source)
+        ->not->toContain('Sentinel::')
+        ->not->toContain('filament-sentinel::')
+        ->not->toContain('x-filament')
+        ->not->toContain('@filamentStyles')
+        ->not->toContain('@filamentScripts');
+})->with(['sentinel-layout.blade.php', '500.blade.php', '403.blade.php', '404.blade.php', '419.blade.php', '503.blade.php']);
+
 it('assigns a request id header via middleware', function () {
     Route::middleware('web')->get('/sentinel-ping', fn () => 'ok');
 

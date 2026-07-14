@@ -100,6 +100,22 @@ it('reuses an assigned request id', function () {
     expect(Sentinel::requestId())->toBe('req-123');
 });
 
+it('reports the 500 style from config', function () {
+    config(['sentinel.window.style' => 'window']);
+    expect(Sentinel::rendersFullPage())->toBeFalse();
+
+    config(['sentinel.window.style' => 'page']);
+    expect(Sentinel::rendersFullPage())->toBeTrue();
+});
+
+it('validates the window position and falls back to bottom-left', function () {
+    config(['sentinel.window.position' => 'center']);
+    expect(Sentinel::windowPosition())->toBe('center');
+
+    config(['sentinel.window.position' => 'nonsense']);
+    expect(Sentinel::windowPosition())->toBe('bottom-left');
+});
+
 it('reads Retry-After from an exception with headers', function () {
     $exception = new ServiceUnavailableHttpException(90);
 

@@ -87,10 +87,26 @@
                 }
 
                 context.fail(function (payload) {
-                    if (payload.status === 500 && typeof payload.content === 'string') {
+                    if (payload.status !== 500 || typeof payload.content !== 'string') {
+                        return;
+                    }
+
+                    // Window style: show the branded 500 as a small dismissible
+                    // window over the still-visible page.
+                    if (payload.content.indexOf('sn5-dock') !== -1) {
                         if (showOverlay(payload.content)) {
                             payload.preventDefault();
                         }
+                        return;
+                    }
+
+                    // Page style: the 500 is a full page, so let it take over the
+                    // document — exactly like landing on a real error page.
+                    if (payload.content.indexOf('sn-card-box') !== -1) {
+                        payload.preventDefault();
+                        document.open();
+                        document.write(payload.content);
+                        document.close();
                     }
                 });
             });

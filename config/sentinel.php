@@ -103,6 +103,29 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | 500 presentation
+    |--------------------------------------------------------------------------
+    |
+    | How the 500 is presented:
+    |
+    |   style    'window' — a small docked message window (over the real page on
+    |                       a Livewire error). 'page' — a full-page card, exactly
+    |                       like the other error codes; a Livewire 500 then takes
+    |                       over the document like landing on a real error page.
+    |
+    |   position where the docked window sits (style 'window' only). One of:
+    |            bottom-left, bottom-right, top-left, top-right, top-center,
+    |            bottom-center, center.
+    |
+    */
+
+    'window' => [
+        'style' => env('SENTINEL_500_STYLE', 'window'),
+        'position' => env('SENTINEL_500_POSITION', 'bottom-left'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Support link
     |--------------------------------------------------------------------------
     |

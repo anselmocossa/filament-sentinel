@@ -41,6 +41,29 @@ it('leaves unset options untouched', function () {
     expect(config('sentinel.brand'))->toBe('Original');
 });
 
+it('pushes the window style and position into config', function () {
+    applyPlugin(
+        SentinelPlugin::make()
+            ->fullPage()
+            ->windowPosition('center'),
+    );
+
+    expect(config('sentinel.window.style'))->toBe('page')
+        ->and(config('sentinel.window.position'))->toBe('center');
+});
+
+it('maps fullPage(false) back to the window style', function () {
+    applyPlugin(SentinelPlugin::make()->fullPage(false));
+
+    expect(config('sentinel.window.style'))->toBe('window');
+});
+
+it('wraps a support email as a mailto support url', function () {
+    applyPlugin(SentinelPlugin::make()->email('help@acme.test'));
+
+    expect(config('sentinel.support_url'))->toBe('mailto:help@acme.test');
+});
+
 it('can toggle message numbers, request id and exception details off', function () {
     applyPlugin(
         SentinelPlugin::make()

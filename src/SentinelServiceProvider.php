@@ -28,6 +28,8 @@ class SentinelServiceProvider extends PackageServiceProvider
 
     public function packageBooted(): void
     {
+        $this->registerEjectPublishing();
+
         if (! config('sentinel.enabled', true)) {
             return;
         }
@@ -35,6 +37,19 @@ class SentinelServiceProvider extends PackageServiceProvider
         $this->registerErrorViews();
         $this->registerRequestId();
         $this->registerLivewireOverlay();
+    }
+
+    /**
+     * Publish a self-contained set of error pages straight into the app's
+     * resources/views/errors/. These have no dependency on this package (or even
+     * on Filament), so they keep working — and stay branded — after the plugin
+     * is removed. Run: php artisan vendor:publish --tag=sentinel-errors
+     */
+    protected function registerEjectPublishing(): void
+    {
+        $this->publishes([
+            __DIR__.'/../resources/eject/errors' => resource_path('views/errors'),
+        ], 'sentinel-errors');
     }
 
     /**
