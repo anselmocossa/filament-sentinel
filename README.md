@@ -1,9 +1,26 @@
-# Filament Sentinel
+<p align="center">
+    <img src="art/banner.png" alt="Filament Sentinel" width="100%">
+</p>
 
-Branded, diagnostic error pages for [Filament](https://filamentphp.com) — a drop-in
-replacement for Laravel's default **500, 403, 404, 419 and 503** pages, built from
-native Filament UI so they inherit your panel's colours, fonts, brand logo and dark
-mode automatically.
+<h1 align="center">Filament Sentinel</h1>
+
+<p align="center">
+    Branded, diagnostic error pages for <a href="https://filamentphp.com">Filament</a>.
+</p>
+
+<p align="center">
+    <img src="https://img.shields.io/badge/Filament-v5-FDAE4B?style=flat-square" alt="Filament v5">
+    <img src="https://img.shields.io/badge/PHP-8.2+-777BB4?style=flat-square&logo=php&logoColor=white" alt="PHP 8.2+">
+    <img src="https://img.shields.io/badge/Laravel-12-FF2D20?style=flat-square&logo=laravel&logoColor=white" alt="Laravel 12">
+    <img src="https://img.shields.io/badge/tests-26%20passing-brightgreen?style=flat-square" alt="Tests">
+    <img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT License">
+</p>
+
+---
+
+A drop-in replacement for Laravel's default **500, 403, 404, 419 and 503** pages,
+built from native Filament UI so they inherit your panel's colours, fonts, brand
+logo and dark mode automatically.
 
 - **Native Filament, not a bespoke theme** — pages are composed from
   `<x-filament::button>`, `badge`, `section` and `icon`, on a light theme-aware
