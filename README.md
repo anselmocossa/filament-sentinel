@@ -37,6 +37,23 @@ logo and dark mode automatically.
   the page matches your logs.
 - **Translations** for English, European Portuguese and Brazilian Portuguese.
 
+## Screenshots
+
+#### A panel action failed — the branded 500 appears over the real, still-visible page
+
+<img src="art/screenshots/500-overlay.png" alt="500 overlay over a live Filament panel" width="100%">
+
+<table>
+<tr>
+<td width="50%"><img src="art/screenshots/403.png" alt="403 Access denied"><br><em>403 — access denied, with the real reason</em></td>
+<td width="50%"><img src="art/screenshots/404.png" alt="404 Page not found"><br><em>404 — page not found, with the missing path</em></td>
+</tr>
+<tr>
+<td width="50%"><img src="art/screenshots/419.png" alt="419 Session expired"><br><em>419 — session expired</em></td>
+<td width="50%"><img src="art/screenshots/503.png" alt="503 Down for maintenance"><br><em>503 — maintenance, with <code>Retry-After</code></em></td>
+</tr>
+</table>
+
 ## Installation
 
 ```bash
