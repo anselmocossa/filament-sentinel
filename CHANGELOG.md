@@ -37,7 +37,8 @@ First public release.
   on a real error page.
 - **Window placement** via `->windowPosition()` / `config('sentinel.window.position')`:
   `bottom-left` (default), `bottom-right`, `top-left`, `top-right`, `top-center`,
-  `bottom-center` or `center`.
+  `bottom-center`, `center`, or a full-height **slide-over** drawer with
+  `slide-right` / `slide-left`. Set the width with `->windowWidth()`.
 - **Publishing**: `sentinel-config`, `sentinel-translations` and `sentinel-views`
   tags, plus a **`sentinel-errors` "eject"** tag that publishes a self-contained
   set of error pages into `resources/views/errors/` — no dependency on the plugin

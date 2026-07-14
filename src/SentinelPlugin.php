@@ -26,6 +26,8 @@ class SentinelPlugin implements Plugin
 
     protected string|Closure|null $windowPosition = null;
 
+    protected string|int|Closure|null $windowWidth = null;
+
     protected string|Closure|null $supportUrl = null;
 
     protected string|Closure|null $homeUrl = null;
@@ -82,6 +84,7 @@ class SentinelPlugin implements Plugin
             'sentinel.livewire_overlay' => $this->livewireOverlay === null ? null : (bool) value($this->livewireOverlay),
             'sentinel.window.style' => value($this->windowStyle),
             'sentinel.window.position' => value($this->windowPosition),
+            'sentinel.window.width' => value($this->windowWidth),
             'sentinel.support_url' => value($this->supportUrl),
             'sentinel.home_url' => value($this->homeUrl),
             'sentinel.codes' => value($this->codes),
@@ -174,11 +177,23 @@ class SentinelPlugin implements Plugin
 
     /**
      * Where the docked 500 window sits: bottom-left (default), bottom-right,
-     * top-left, top-right, top-center, bottom-center or center.
+     * top-left, top-right, top-center, bottom-center, center, or a full-height
+     * slide-over drawer with slide-right / slide-left.
      */
     public function windowPosition(string|Closure $position): static
     {
         $this->windowPosition = $position;
+
+        return $this;
+    }
+
+    /**
+     * The docked 500 window width — a number (pixels) or any CSS length string
+     * such as "28rem". Ignored by the full-page style.
+     */
+    public function windowWidth(string|int|Closure $width): static
+    {
+        $this->windowWidth = $width;
 
         return $this;
     }

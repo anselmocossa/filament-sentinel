@@ -112,8 +112,19 @@ it('validates the window position and falls back to bottom-left', function () {
     config(['sentinel.window.position' => 'center']);
     expect(Sentinel::windowPosition())->toBe('center');
 
+    config(['sentinel.window.position' => 'slide-right']);
+    expect(Sentinel::windowPosition())->toBe('slide-right');
+
     config(['sentinel.window.position' => 'nonsense']);
     expect(Sentinel::windowPosition())->toBe('bottom-left');
+});
+
+it('renders the window width as a css length', function () {
+    config(['sentinel.window.width' => 460]);
+    expect(Sentinel::windowWidth())->toBe('460px');
+
+    config(['sentinel.window.width' => '28rem']);
+    expect(Sentinel::windowWidth())->toBe('28rem');
 });
 
 it('reads Retry-After from an exception with headers', function () {

@@ -8,6 +8,7 @@
     $trace = Sentinel::trace($exception ?? null);
     $requestId = Sentinel::requestId();
     $position = Sentinel::windowPosition();
+    $width = Sentinel::windowWidth();
     $copy = trim(($number ? $number.' · ' : '').__('sentinel::sentinel.labels.request_id').' '.$requestId);
     $time = now()->format('H:i:s');
 @endphp
@@ -41,7 +42,7 @@
          only affect the window, never the page. --}}
     <style>
         .sn5-dock {
-            position: fixed; width: 400px; max-width: calc(100vw - 40px); --gap: 20px;
+            position: fixed; width: var(--w, 400px); max-width: calc(100vw - 40px); --gap: 20px;
             --panel: #ffffff; --muted: var(--gray-500); --faint: var(--gray-400);
             --ring: var(--gray-200); --hover: var(--gray-100); --code-bg: var(--gray-100);
             --danger: var(--danger-600); --danger-bg: color-mix(in oklab, var(--danger-500) 10%, transparent);
@@ -53,13 +54,23 @@
         .sn5-dock[data-position="top-center"]    { top: var(--gap); left: 50%; transform: translateX(-50%); }
         .sn5-dock[data-position="bottom-center"] { bottom: var(--gap); left: 50%; transform: translateX(-50%); }
         .sn5-dock[data-position="center"]        { top: 50%; left: 50%; transform: translate(-50%, -50%); }
+        .sn5-dock[data-position="slide-right"]   { top: 0; right: 0; bottom: 0; max-width: 100vw; }
+        .sn5-dock[data-position="slide-left"]    { top: 0; left: 0; bottom: 0; max-width: 100vw; }
         html.dark .sn5-dock {
             --panel: var(--gray-900); --muted: var(--gray-400); --faint: var(--gray-500);
             --ring: var(--gray-800); --hover: var(--gray-800); --code-bg: var(--gray-950);
             --danger: var(--danger-400);
         }
         @keyframes sn5-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+        @keyframes sn5-slide-right { from { transform: translateX(100%); } to { transform: none; } }
+        @keyframes sn5-slide-left { from { transform: translateX(-100%); } to { transform: none; } }
         .sn5-window { background: var(--panel); border: 1px solid var(--ring); border-radius: 12px; box-shadow: 0 16px 48px rgba(9,9,11,.28); overflow: hidden; animation: sn5-in .18s ease-out; }
+        .sn5-dock[data-position="slide-right"] .sn5-window,
+        .sn5-dock[data-position="slide-left"] .sn5-window { height: 100vh; border-radius: 0; display: flex; flex-direction: column; }
+        .sn5-dock[data-position="slide-right"] .sn5-window { border-width: 0 0 0 1px; animation: sn5-slide-right .24s ease-out; }
+        .sn5-dock[data-position="slide-left"] .sn5-window { border-width: 0 1px 0 0; animation: sn5-slide-left .24s ease-out; }
+        .sn5-dock[data-position="slide-right"] .sn5-scroll,
+        .sn5-dock[data-position="slide-left"] .sn5-scroll { max-height: none; flex: 1; }
         .sn5-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--ring); }
         .sn5-badge { font-family: ui-monospace, Menlo, monospace; font-size: 11px; font-weight: 700; color: var(--danger); background: var(--danger-bg); border-radius: 5px; padding: 2px 7px; }
         .sn5-time { flex: 1; font-size: 12px; color: var(--muted); font-family: ui-monospace, Menlo, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -98,7 +109,7 @@
     </style>
 </head>
 <body class="fi-body">
-    <div class="sn5-dock" data-position="{{ $position }}">
+    <div class="sn5-dock" data-position="{{ $position }}" style="--w: {{ $width }}">
         <div class="sn5-window">
             <div class="sn5-head">
                 <span class="sn5-badge">500</span>

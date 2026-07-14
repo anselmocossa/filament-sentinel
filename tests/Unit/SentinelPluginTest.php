@@ -41,15 +41,17 @@ it('leaves unset options untouched', function () {
     expect(config('sentinel.brand'))->toBe('Original');
 });
 
-it('pushes the window style and position into config', function () {
+it('pushes the window style, position and width into config', function () {
     applyPlugin(
         SentinelPlugin::make()
             ->fullPage()
-            ->windowPosition('center'),
+            ->windowPosition('center')
+            ->windowWidth('30rem'),
     );
 
     expect(config('sentinel.window.style'))->toBe('page')
-        ->and(config('sentinel.window.position'))->toBe('center');
+        ->and(config('sentinel.window.position'))->toBe('center')
+        ->and(config('sentinel.window.width'))->toBe('30rem');
 });
 
 it('maps fullPage(false) back to the window style', function () {

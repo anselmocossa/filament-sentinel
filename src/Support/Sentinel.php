@@ -18,6 +18,7 @@ class Sentinel
     public const POSITIONS = [
         'bottom-left', 'bottom-right', 'top-left', 'top-right',
         'top-center', 'bottom-center', 'center',
+        'slide-right', 'slide-left',
     ];
 
     protected static ?string $requestId = null;
@@ -39,6 +40,17 @@ class Sentinel
         $position = (string) config('sentinel.window.position', 'bottom-left');
 
         return in_array($position, static::POSITIONS, true) ? $position : 'bottom-left';
+    }
+
+    /**
+     * The docked window width as a CSS length. A numeric config value is treated
+     * as pixels; a string (e.g. "28rem") is used as-is.
+     */
+    public static function windowWidth(): string
+    {
+        $width = config('sentinel.window.width', 400);
+
+        return is_numeric($width) ? $width.'px' : (string) $width;
     }
 
     /**

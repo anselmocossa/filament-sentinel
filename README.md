@@ -108,7 +108,8 @@ php artisan vendor:publish --tag=sentinel-config
 | `request_id.enabled` | Show and assign a request id | `true` |
 | `show_exception_details` | Reveal the real exception on 500: `null` follows `APP_DEBUG`, `true` always, `false` never | `null` |
 | `window.style` | 500 presentation: `window` (small docked) or `page` (full page, like the other codes) | `window` |
-| `window.position` | Docked window placement: `bottom-left`, `bottom-right`, `top-left`, `top-right`, `top-center`, `bottom-center`, `center` | `bottom-left` |
+| `window.position` | Docked window placement: `bottom-left`, `bottom-right`, `top-left`, `top-right`, `top-center`, `bottom-center`, `center`, or a full-height slide-over with `slide-right` / `slide-left` | `bottom-left` |
+| `window.width` | Docked window width — a number (pixels) or CSS length (`"28rem"`) | `400` |
 | `support_url` | URL / `mailto:` for "Contact support" | `null` |
 | `home_url` | Destination of the primary button | `/` |
 
@@ -124,7 +125,8 @@ falls back to `config/sentinel.php`.
 | `->messageNumbers($bool)` | Toggle message numbers |
 | `->requestId($bool)` | Toggle the request id |
 | `->showExceptionDetails($bool)` | Force the 500 exception panel on (`true`) or off (`false`); omit to follow `APP_DEBUG` |
-| `->windowPosition($position)` | Where the docked 500 window sits (`center`, `top-right`, …) |
+| `->windowPosition($position)` | Where the docked 500 window sits (`center`, `top-right`, `slide-right`, …) |
+| `->windowWidth($width)` | Docked window width (`460` or `"28rem"`) |
 | `->fullPage($bool = true)` | Render the 500 as a full page like the other codes |
 | `->supportUrl($url)` | "Contact support" link |
 | `->email($address)` | "Contact support" as a `mailto:` link |

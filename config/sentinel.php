@@ -117,11 +117,15 @@ return [
     |            bottom-left, bottom-right, top-left, top-right, top-center,
     |            bottom-center, center.
     |
+    |   width    the docked window width (style 'window' only). A number is taken
+    |            as pixels (400 => 400px); a string is used verbatim (e.g. "28rem").
+    |
     */
 
     'window' => [
         'style' => env('SENTINEL_500_STYLE', 'window'),
         'position' => env('SENTINEL_500_POSITION', 'bottom-left'),
+        'width' => env('SENTINEL_500_WIDTH', 400),
     ],
 
     /*
