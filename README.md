@@ -1,0 +1,109 @@
+# Filament Sentinel
+
+Branded, diagnostic error pages for [Filament](https://filamentphp.com) — a drop-in
+replacement for Laravel's default **500, 403, 404, 419 and 503** pages, built from
+native Filament UI so they inherit your panel's colours, fonts, brand logo and dark
+mode automatically.
+
+- **Native Filament, not a bespoke theme** — pages are composed from
+  `<x-filament::button>`, `badge`, `section` and `icon`, on a light theme-aware
+  scaffold. No design system to maintain.
+- **Real data, never invented** — content is derived from the actual exception:
+  authorization detail on 403, the missing path on 404, `Retry-After` on 503, and
+  on 500 the real exception behind a **"View more"** panel — class, location,
+  message and a structured, debugger-style stack trace, unwrapped to the root
+  cause. Exposure follows `APP_DEBUG` by default; force it on/off with
+  `show_exception_details`.
+- **SAP-style message numbers** (e.g. `SNT-500-087`), stable per error signature —
+  the same failure always quotes the same number, easy to give to support.
+- **Request ids** assigned by middleware and echoed on the response, so the id on
+  the page matches your logs.
+- **Translations** for English, European Portuguese and Brazilian Portuguese.
+
+## Installation
+
+```bash
+composer require anselmokossa/filament-sentinel
+```
+
+That's it. The package auto-registers and its pages become the default for aborted
+requests — nothing to publish. Your app can still override any page by adding its
+own `resources/views/errors/{code}.blade.php`.
+
+> The pages reuse Filament's published base stylesheet
+> (`public/css/filament/filament/app.css`). It is created by `php artisan
+> filament:assets`, which Filament already runs on install and deploy.
+
+### Register the plugin (optional)
+
+Add the plugin to a panel to configure it fluently. This is optional — the pages
+work without it.
+
+```php
+use Filament\Sentinel\SentinelPlugin;
+
+public function panel(Panel $panel): Panel
+{
+    return $panel
+        ->plugins([
+            SentinelPlugin::make()
+                ->brand('Acme')                 // defaults to the panel/app name
+                ->messagePrefix('ACM')           // ACM-500-087
+                ->supportUrl('mailto:help@acme.test')
+                ->homeUrl('/admin'),
+        ]);
+}
+```
+
+## Configuration
+
+Publish the config to tweak defaults:
+
+```bash
+php artisan vendor:publish --tag=sentinel-config
+```
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `enabled` | Serve the branded pages at all | `true` |
+| `codes` | Status codes Sentinel provides | `[500, 403, 404, 419, 503]` |
+| `brand` | Wordmark shown on each page | panel / app name |
+| `message_number.enabled` | Show the `SNT-500-087` reference | `true` |
+| `message_number.prefix` | Message-number prefix | `SNT` |
+| `request_id.enabled` | Show and assign a request id | `true` |
+| `show_exception_details` | Reveal the real exception on 500: `null` follows `APP_DEBUG`, `true` always, `false` never | `null` |
+| `support_url` | URL / `mailto:` for "Contact support" | `null` |
+| `home_url` | Destination of the primary button | `/` |
+
+## Fluent API
+
+Every option above is also settable on `SentinelPlugin::make()`; anything left unset
+falls back to `config/sentinel.php`.
+
+| Method | Purpose |
+| --- | --- |
+| `->brand($name)` | Wordmark on every page |
+| `->messagePrefix($prefix)` | Prefix of the message number |
+| `->messageNumbers($bool)` | Toggle message numbers |
+| `->requestId($bool)` | Toggle the request id |
+| `->showExceptionDetails($bool)` | Force the 500 exception panel on (`true`) or off (`false`); omit to follow `APP_DEBUG` |
+| `->supportUrl($url)` | "Contact support" link |
+| `->homeUrl($url)` | Primary "back to safety" destination |
+| `->codes($array)` | Status codes to brand |
+| `->enabled($bool)` | Disable the whole package |
+
+## Overriding a page
+
+Because the pages register as the default `errors::{code}` views, you override any of
+them the standard Laravel way — add your own `resources/views/errors/404.blade.php`
+and it wins.
+
+## Testing
+
+```bash
+composer test
+```
+
+## License
+
+MIT. See [LICENSE.md](LICENSE.md).

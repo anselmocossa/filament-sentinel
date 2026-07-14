@@ -1,0 +1,59 @@
+# Changelog
+
+All notable changes to `filament-sentinel` are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/),
+and this project adheres to [Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - 2026-07-14
+
+First public release.
+
+### Added
+- Branded error pages for **500, 403, 404, 419 and 503**, built from native
+  Filament Blade UI components (`<x-filament::section>`, `badge`, `button`,
+  `icon`) on a light, theme-aware scaffold — they inherit the panel's colours,
+  fonts, brand **logo** and **dark mode** automatically.
+- A polished **card layout** (logo header, big status code, description,
+  detail rows, primary + secondary actions and a contextual note callout) for
+  403/404/419/503, plus a dedicated **docked message window** for the 500
+  (timestamped, with the request-id).
+- A **"View more"** panel on the 500 window that expands to consolidated
+  technical detail (message number, request id, status) and — when exception
+  details are enabled — the real exception laid out like a framework debugger:
+  a red header with the class and message, then a numbered, structured stack
+  trace (`file:line` split from the call, app frames highlighted apart from
+  vendor). The window unwraps Laravel's generic `HttpException(500)` to the
+  **root cause**, so the class, location, stack and message number all point at
+  the exception that actually threw, not the framework handler.
+- **Live overlay for panel errors**: when a Livewire (panel) action fails with a
+  500, Sentinel intercepts Livewire's default dark modal and shows the branded
+  500 as a small window **over the real page** — the page stays fully visible,
+  dismissible by clicking outside or pressing Escape. Falls back cleanly to the
+  debugger in local/debug mode. Toggle with `->livewireOverlay(false)`.
+- All pages read Filament's **own colour variables** (`--gray-*`, `--danger-*`,
+  …) and the `.fi-body` background, so they match the panel's exact theme in
+  light and dark — no bespoke palette.
+- **Drop-in**: the pages register as the default for aborted requests by adding
+  the package's views to Laravel's error resolver, so no publishing is required.
+  Any app-level `resources/views/errors/{code}.blade.php` still wins.
+- **Real data, never invented**: each page derives its content from the actual
+  exception — validation-free authorization detail on 403 (guard, account,
+  roles, reason), the missing path on 404, `Retry-After` on 503, and the real
+  exception (class, location, message and stack) on 500. Exception exposure
+  follows `APP_DEBUG` by default; set `show_exception_details` to `true` to
+  reveal it in production (for a panel only trusted admins reach) or `false` to
+  hide it even locally.
+- **SAP-style message numbers** (e.g. `SNT-500-087`), derived deterministically
+  from the error signature so the same failure always quotes the same number.
+- **Request ids** assigned by middleware and echoed on the response header, so
+  the id on the page matches what a developer sees in logs.
+- **Brand logo**: pulls the panel's `brandLogo` / `darkModeBrandLogo`, falling
+  back to the brand name and then the application name.
+- **Translations** for English, European Portuguese and Brazilian Portuguese.
+- **Fluent plugin API** (`SentinelPlugin::make()`): `brand()`, `messagePrefix()`,
+  `messageNumbers()`, `requestId()`, `showExceptionDetails()`, `supportUrl()`,
+  `homeUrl()`, `codes()` and `enabled()`. Anything left unset falls back to
+  `config/sentinel.php`.
+- Pest test suite (message-number determinism, debug gating, config, plugin API,
+  end-to-end `abort()` rendering and the request-id middleware).
