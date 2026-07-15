@@ -54,6 +54,21 @@ logo and dark mode automatically.
 </tr>
 </table>
 
+#### Every page follows your panel's light or dark theme automatically
+
+<img src="art/screenshots/500-overlay-light.png" alt="500 overlay over a live Filament panel in light theme" width="100%">
+
+<table>
+<tr>
+<td width="50%"><img src="art/screenshots/403-light.png" alt="403 Access denied, light theme"><br><em>403 — light theme</em></td>
+<td width="50%"><img src="art/screenshots/404-light.png" alt="404 Page not found, light theme"><br><em>404 — light theme</em></td>
+</tr>
+<tr>
+<td width="50%"><img src="art/screenshots/419-light.png" alt="419 Session expired, light theme"><br><em>419 — light theme</em></td>
+<td width="50%"><img src="art/screenshots/503-light.png" alt="503 Down for maintenance, light theme"><br><em>503 — light theme</em></td>
+</tr>
+</table>
+
 ## Installation
 
 ```bash
