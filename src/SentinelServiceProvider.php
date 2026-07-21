@@ -3,6 +3,7 @@
 namespace Filament\Sentinel;
 
 use Filament\Sentinel\Http\Middleware\AssignRequestId;
+use Filament\Sentinel\Support\Sentinel;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Contracts\Http\Kernel;
@@ -58,11 +59,12 @@ class SentinelServiceProvider extends PackageServiceProvider
      */
     protected function registerLivewireOverlay(): void
     {
-        // The config is read at render time (not here) so a panel that toggles
-        // it via the plugin — which registers after this provider boots — wins.
+        // Resolved at render time (not here) via Sentinel::livewireOverlayEnabled(),
+        // which prefers the plugin instance of the panel actually being visited
+        // over the shared config — see Sentinel::currentPlugin().
         FilamentView::registerRenderHook(
             PanelsRenderHook::SCRIPTS_AFTER,
-            fn (): Htmlable => config('sentinel.livewire_overlay', true)
+            fn (): Htmlable => Sentinel::livewireOverlayEnabled()
                 ? new HtmlString(view('filament-sentinel::scripts')->render())
                 : new HtmlString(''),
         );

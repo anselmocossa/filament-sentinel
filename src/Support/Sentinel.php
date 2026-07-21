@@ -4,6 +4,7 @@ namespace Filament\Sentinel\Support;
 
 use Filament\Facades\Filament;
 use Filament\Panel;
+use Filament\Sentinel\SentinelPlugin;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Str;
 use Throwable;
@@ -29,7 +30,10 @@ class Sentinel
      */
     public static function rendersFullPage(): bool
     {
-        return config('sentinel.window.style', 'window') === 'page';
+        $style = static::currentPlugin()?->getWindowStyle()
+            ?? config('sentinel.window.style', 'window');
+
+        return $style === 'page';
     }
 
     /**
@@ -37,7 +41,8 @@ class Sentinel
      */
     public static function windowPosition(): string
     {
-        $position = (string) config('sentinel.window.position', 'bottom-left');
+        $position = static::currentPlugin()?->getWindowPosition()
+            ?? (string) config('sentinel.window.position', 'bottom-left');
 
         return in_array($position, static::POSITIONS, true) ? $position : 'bottom-left';
     }
@@ -48,7 +53,8 @@ class Sentinel
      */
     public static function windowWidth(): string
     {
-        $width = config('sentinel.window.width', 400);
+        $width = static::currentPlugin()?->getWindowWidth()
+            ?? config('sentinel.window.width', 400);
 
         return is_numeric($width) ? $width.'px' : (string) $width;
     }
@@ -72,7 +78,10 @@ class Sentinel
      */
     public static function requestId(): ?string
     {
-        if (! config('sentinel.request_id.enabled', true)) {
+        $enabled = static::currentPlugin()?->getRequestIdEnabled()
+            ?? config('sentinel.request_id.enabled', true);
+
+        if (! $enabled) {
             return null;
         }
 
@@ -85,6 +94,10 @@ class Sentinel
      */
     public static function brand(): string
     {
+        if ($brand = static::currentPlugin()?->getBrand()) {
+            return $brand;
+        }
+
         if ($brand = config('sentinel.brand')) {
             return (string) $brand;
         }
@@ -107,16 +120,41 @@ class Sentinel
     }
 
     /**
-     * The default Filament panel, if one is registered. Error pages render
-     * outside a panel, so this is resolved defensively.
+     * The panel matching the current request, falling back to the default
+     * panel. Error pages can render mid-request inside a panel (e.g. abort(500)
+     * from a page/action), in which case Filament has already resolved a
+     * "current" panel from the URL — using it instead of always falling back
+     * to the default panel is what lets home_url, brand, etc. differ correctly
+     * between panels in a multi-panel app. Resolved defensively, since some
+     * error pages (e.g. a bare 404) render before any panel is matched.
      */
     public static function panel(): ?Panel
     {
         try {
-            return Filament::getDefaultPanel();
+            return Filament::getCurrentOrDefaultPanel();
         } catch (Throwable) {
             return null;
         }
+    }
+
+    /**
+     * The Sentinel plugin instance registered on the panel actually being
+     * visited, if any. Each panel keeps its own plugin instance with its own
+     * fluent options, so preferring it over the shared sentinel.* config is
+     * what makes home_url (and the other per-panel options) correct in a
+     * multi-panel app, regardless of which panel's plugin last wrote to the
+     * config during this request.
+     */
+    protected static function currentPlugin(): ?SentinelPlugin
+    {
+        $panel = static::panel();
+
+        if (! $panel || ! $panel->hasPlugin('sentinel')) {
+            return null;
+        }
+
+        /** @var SentinelPlugin */
+        return $panel->getPlugin('sentinel');
     }
 
     /**
@@ -185,11 +223,17 @@ class Sentinel
      */
     public static function messageNumber(int $code, ?Throwable $exception = null): ?string
     {
-        if (! config('sentinel.message_number.enabled', true)) {
+        $plugin = static::currentPlugin();
+
+        $enabled = $plugin?->getMessageNumbersEnabled()
+            ?? config('sentinel.message_number.enabled', true);
+
+        if (! $enabled) {
             return null;
         }
 
-        $prefix = (string) config('sentinel.message_number.prefix', 'SNT');
+        $prefix = $plugin?->getMessagePrefix()
+            ?? (string) config('sentinel.message_number.prefix', 'SNT');
 
         return sprintf('%s-%d-%s', $prefix, $code, static::signature($code, $exception));
     }
@@ -212,7 +256,8 @@ class Sentinel
      */
     public static function showsExceptionDetails(): bool
     {
-        $configured = config('sentinel.show_exception_details');
+        $configured = static::currentPlugin()?->getShowExceptionDetails()
+            ?? config('sentinel.show_exception_details');
 
         return $configured === null
             ? (bool) config('app.debug')
@@ -350,14 +395,26 @@ class Sentinel
         return is_numeric($value) ? (int) $value : null;
     }
 
+    /**
+     * Whether a failed panel (Livewire) 500 should show as a small window over
+     * the real page, instead of Livewire's default dark modal.
+     */
+    public static function livewireOverlayEnabled(): bool
+    {
+        return static::currentPlugin()?->getLivewireOverlay()
+            ?? (bool) config('sentinel.livewire_overlay', true);
+    }
+
     public static function homeUrl(): string
     {
-        return (string) config('sentinel.home_url', '/');
+        return static::currentPlugin()?->getHomeUrl()
+            ?? (string) config('sentinel.home_url', '/');
     }
 
     public static function supportUrl(): ?string
     {
-        $url = config('sentinel.support_url');
+        $url = static::currentPlugin()?->getSupportUrl()
+            ?? config('sentinel.support_url');
 
         return $url ? (string) $url : null;
     }
