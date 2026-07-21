@@ -255,4 +255,84 @@ class SentinelPlugin implements Plugin
 
         return $this;
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Per-panel resolution
+    |--------------------------------------------------------------------------
+    |
+    | register() writes fluent options into the shared sentinel.* config, which
+    | works for a single panel but is a request-wide, last-write-wins global:
+    | in a multi-panel app, every PanelProvider is booted on every request, so
+    | whichever panel's plugin registers last silently overrides the others
+    | (e.g. every panel showing panel A's home_url). These getters expose the
+    | fluent values straight from this instance, so Sentinel::homeUrl() (and
+    | friends) can prefer the plugin belonging to the panel actually being
+    | visited over the shared config. A null return means "unset here", so
+    | callers fall back to config/sentinel.php as before.
+    |
+    */
+
+    public function getBrand(): ?string
+    {
+        return $this->brand === null ? null : (string) value($this->brand);
+    }
+
+    public function getMessagePrefix(): ?string
+    {
+        return $this->messagePrefix === null ? null : (string) value($this->messagePrefix);
+    }
+
+    public function getMessageNumbersEnabled(): ?bool
+    {
+        return $this->messageNumbers === null ? null : (bool) value($this->messageNumbers);
+    }
+
+    public function getRequestIdEnabled(): ?bool
+    {
+        return $this->requestId === null ? null : (bool) value($this->requestId);
+    }
+
+    public function getShowExceptionDetails(): ?bool
+    {
+        return $this->showExceptionDetails === null ? null : (bool) value($this->showExceptionDetails);
+    }
+
+    public function getLivewireOverlay(): ?bool
+    {
+        return $this->livewireOverlay === null ? null : (bool) value($this->livewireOverlay);
+    }
+
+    public function getWindowStyle(): ?string
+    {
+        return $this->windowStyle === null ? null : (string) value($this->windowStyle);
+    }
+
+    public function getWindowPosition(): ?string
+    {
+        return $this->windowPosition === null ? null : (string) value($this->windowPosition);
+    }
+
+    public function getWindowWidth(): string|int|null
+    {
+        return $this->windowWidth === null ? null : value($this->windowWidth);
+    }
+
+    public function getSupportUrl(): ?string
+    {
+        return $this->supportUrl === null ? null : (string) value($this->supportUrl);
+    }
+
+    public function getHomeUrl(): ?string
+    {
+        return $this->homeUrl === null ? null : (string) value($this->homeUrl);
+    }
+
+    /**
+     * @return array<int, int>|null
+     */
+    public function getCodes(): ?array
+    {
+        return $this->codes === null ? null : value($this->codes);
+    }
 }
