@@ -121,6 +121,23 @@ class Sentinel
     }
 
     /**
+     * A named panel, falling back to the default one. Used when a route tells us
+     * which panel a request belonged to.
+     */
+    public static function panelById(?string $id): ?Panel
+    {
+        if ($id === null || $id === '') {
+            return static::panel();
+        }
+
+        try {
+            return Filament::getPanel($id);
+        } catch (Throwable) {
+            return static::panel();
+        }
+    }
+
+    /**
      * The panel's brand logo (light or dark variant), when configured. Returns a
      * URL string or inline SVG/HTML; null when the panel has no logo.
      */
@@ -390,7 +407,10 @@ class Sentinel
             return null;
         }
 
-        $panel = static::panel();
+        // An app can have several panels, and the error page renders outside the
+        // panel middleware — so take the id from the route rather than assuming
+        // the default panel, which would search the wrong registry.
+        $panel = static::panelById(Str::before(Str::after($name, 'filament.'), '.'));
 
         if (! $panel) {
             return null;
@@ -546,6 +566,14 @@ class Sentinel
 
         if ($subject === null) {
             return 'custom';
+        }
+
+        // When the route already told us what was being reached for, trust it:
+        // it names the panel too, which a bare subject match cannot.
+        $target = static::deniedTarget();
+
+        if ($target !== null && static::subjectMatchesClass($subject, $target['entity'])) {
+            return $target['kind'];
         }
 
         $panel = static::panel();

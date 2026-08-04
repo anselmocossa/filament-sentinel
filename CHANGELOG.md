@@ -5,6 +5,18 @@ All notable changes to `filament-sentinel` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.2.1] - 2026-08-04
+
+### Fixed
+- **The Filament target is now looked up in the right panel.** 1.2.0 searched
+  the *default* panel, so in an application with more than one — an admin panel
+  and a tenant panel, say — a denial inside the second one found no matching
+  resource and fell silent. The panel id is taken from the route name
+  (`filament.{panel}.resources...`), with the default panel as fallback.
+- For the same reason, a permission is now classified against the panel the
+  route names, so a resource in a non-default panel is no longer reported as a
+  custom permission.
+
 ## [1.2.0] - 2026-08-04
 
 ### Added
