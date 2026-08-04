@@ -205,3 +205,14 @@ it('still prefers what the exception carried over anything inferred', function (
     expect(Sentinel::requiredPermissions(new FakeUnauthorized(['View:Launchpad'])))
         ->toBe(['View:Launchpad']);
 });
+
+it('says nothing about a held page permission outside a panel route', function () {
+    expect(Sentinel::heldPagePermission())->toBeNull();
+});
+
+it('keeps naming the missing permission ahead of anything held', function () {
+    $auth = Sentinel::authorization(new FakeUnauthorized(['View:Launchpad']));
+
+    expect($auth['missing_permissions'])->toBe(['View:Launchpad'])
+        ->and($auth)->not->toHaveKey('held_permission');
+});

@@ -331,11 +331,18 @@ class Sentinel
         $missingPermissions = static::missingPermissions($exception);
         $missingRoles = static::missingRoles($exception);
 
+        // Nothing missing, but we still know which permission this page wanted?
+        // Then say the user holds it — that eliminates the obvious suspect.
+        $held = ($missingPermissions === [] && $missingRoles === [])
+            ? static::heldPagePermission()
+            : null;
+
         $roles = null;
 
-        // What the user already holds only helps when we cannot name what they
-        // are missing — otherwise it is noise on an otherwise actionable page.
-        if ($missingPermissions === [] && $missingRoles === [] && $user && method_exists($user, 'getRoleNames')) {
+        // What the user already holds only helps when we can say nothing sharper
+        // — otherwise it is noise on an otherwise actionable page.
+        if ($missingPermissions === [] && $missingRoles === [] && $held === null
+            && $user && method_exists($user, 'getRoleNames')) {
             $roles = $user->getRoleNames()->all();
         }
 
@@ -345,8 +352,9 @@ class Sentinel
             'missing_permissions' => $missingPermissions ?: null,
             'kind' => $missingPermissions !== []
                 ? static::permissionKind($missingPermissions[0])
-                : null,
+                : ($held !== null ? static::permissionKind($held) : null),
             'missing_roles' => $missingRoles ?: null,
+            'held_permission' => $held,
             'roles' => $roles ?: null,
             'reason' => $exception && $exception->getMessage() !== ''
                 ? $exception->getMessage()
@@ -444,10 +452,9 @@ class Sentinel
     }
 
     /**
-     * The permission that denial most likely wanted. Only Shield knows how this
-     * application spells its permissions, so without it we say nothing; and the
-     * candidate is reported only when the user genuinely lacks it, so a wrong
-     * guess stays invisible.
+     * The permission this page needs, whether or not the user holds it. Only
+     * Shield knows how an application spells its permissions, so without it we
+     * say nothing.
      */
     public static function inferredPermission(): ?string
     {
@@ -468,19 +475,25 @@ class Sentinel
             return null;
         }
 
-        if (! is_string($permission) || $permission === '') {
+        return is_string($permission) && $permission !== '' ? $permission : null;
+    }
+
+    /**
+     * The page's permission when the user actually holds it. That is worth
+     * saying out loud: it rules out the obvious suspect and tells whoever is
+     * debugging to look at the other gates — a plan, a module, a tenant scope.
+     */
+    public static function heldPagePermission(): ?string
+    {
+        $permission = static::inferredPermission();
+        $user = auth()->user();
+
+        if ($permission === null || ! $user) {
             return null;
         }
 
-        $user = auth()->user();
-
-        if (! $user) {
-            return $permission;
-        }
-
         try {
-            // Holding it means this was not what the denial was about.
-            return $user->can($permission) ? null : $permission;
+            return $user->can($permission) ? $permission : null;
         } catch (Throwable) {
             return null;
         }

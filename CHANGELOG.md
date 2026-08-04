@@ -5,6 +5,26 @@ All notable changes to `filament-sentinel` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-08-05
+
+### Added
+- **When the page's permission is one the user already holds, the 403 says so.**
+  Naming a missing permission only helps when one is missing. A denial can just
+  as easily come from a plan, a module or a tenant scope — and there the page
+  used to fall back to listing roles, which sends whoever is debugging to check
+  the very thing that was never the problem. Sentinel now reports the page's
+  permission with a note that the user holds it, so the obvious suspect is ruled
+  out in one line instead of an afternoon.
+- `Sentinel::heldPagePermission()`.
+
+### Changed
+- `Sentinel::inferredPermission()` now returns the page's permission whether or
+  not the user holds it; the filtering moved to `missingPermissions()`, which
+  already did it, and to the new `heldPagePermission()`. Anything reading the
+  old method for "the missing one" should read `missingPermissions()` instead.
+- The roles held are now the third choice, after a missing permission and after
+  a held one — the only case left where nothing sharper can be said.
+
 ## [1.2.1] - 2026-08-04
 
 ### Fixed
