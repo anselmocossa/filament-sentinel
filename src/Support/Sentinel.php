@@ -310,20 +310,218 @@ class Sentinel
     {
         $user = auth()->user();
 
+        $missingPermissions = static::missingPermissions($exception);
+        $missingRoles = static::missingRoles($exception);
+
         $roles = null;
 
-        if ($user && method_exists($user, 'getRoleNames')) {
+        // What the user already holds only helps when we cannot name what they
+        // are missing — otherwise it is noise on an otherwise actionable page.
+        if ($missingPermissions === [] && $missingRoles === [] && $user && method_exists($user, 'getRoleNames')) {
             $roles = $user->getRoleNames()->all();
         }
 
         return array_filter([
             'guard' => static::currentGuard(),
             'user' => $user?->getAuthIdentifier(),
+            'missing_permissions' => $missingPermissions ?: null,
+            'kind' => $missingPermissions !== []
+                ? static::permissionKind($missingPermissions[0])
+                : null,
+            'missing_roles' => $missingRoles ?: null,
             'roles' => $roles ?: null,
             'reason' => $exception && $exception->getMessage() !== ''
                 ? $exception->getMessage()
                 : null,
         ], fn ($value): bool => $value !== null);
+    }
+
+    /**
+     * The permissions the denied request required. Spatie's UnauthorizedException
+     * carries them; a bare AuthorizationException does not, so this is empty
+     * whenever the exception cannot tell us — the plugin never guesses.
+     *
+     * @return array<int, string>
+     */
+    public static function requiredPermissions(?Throwable $exception): array
+    {
+        return static::requiredFrom($exception, 'getRequiredPermissions');
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function requiredRoles(?Throwable $exception): array
+    {
+        return static::requiredFrom($exception, 'getRequiredRoles');
+    }
+
+    /**
+     * Of the required permissions, only the ones the user does not hold. A
+     * denial can name several while the user is short of just one.
+     *
+     * @return array<int, string>
+     */
+    public static function missingPermissions(?Throwable $exception): array
+    {
+        $user = auth()->user();
+
+        return array_values(array_filter(
+            static::requiredPermissions($exception),
+            static function (string $permission) use ($user): bool {
+                if (! $user) {
+                    return true;
+                }
+
+                try {
+                    return ! $user->can($permission);
+                } catch (Throwable) {
+                    return true;
+                }
+            },
+        ));
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function missingRoles(?Throwable $exception): array
+    {
+        $user = auth()->user();
+
+        return array_values(array_filter(
+            static::requiredRoles($exception),
+            static function (string $role) use ($user): bool {
+                if (! $user || ! method_exists($user, 'hasRole')) {
+                    return true;
+                }
+
+                try {
+                    return ! $user->hasRole($role);
+                } catch (Throwable) {
+                    return true;
+                }
+            },
+        ));
+    }
+
+    /**
+     * Classify what a permission guards, so the page can say "page" instead of
+     * only echoing a string. The subject is matched against the panel's own
+     * registry, so it stays right as resources come and go; anything unmatched
+     * is reported as a custom permission rather than guessed at.
+     *
+     * @return 'resource'|'page'|'widget'|'custom'
+     */
+    public static function permissionKind(string $permission): string
+    {
+        // Shield's underscore style names the kind outright.
+        if (Str::startsWith($permission, 'page_')) {
+            return 'page';
+        }
+
+        if (Str::startsWith($permission, 'widget_')) {
+            return 'widget';
+        }
+
+        $subject = static::permissionSubject($permission);
+
+        if ($subject === null) {
+            return 'custom';
+        }
+
+        $panel = static::panel();
+
+        if (! $panel) {
+            return 'custom';
+        }
+
+        foreach (['resource' => 'getResources', 'page' => 'getPages', 'widget' => 'getWidgets'] as $kind => $method) {
+            try {
+                $classes = (array) $panel->{$method}();
+            } catch (Throwable) {
+                continue;
+            }
+
+            foreach ($classes as $class) {
+                if (static::subjectMatchesClass($subject, (string) $class)) {
+                    return $kind;
+                }
+            }
+        }
+
+        return 'custom';
+    }
+
+    /**
+     * Pull a required-* list off an exception that offers one, defensively: the
+     * method may exist and still throw.
+     *
+     * @return array<int, string>
+     */
+    protected static function requiredFrom(?Throwable $exception, string $method): array
+    {
+        if (! $exception || ! method_exists($exception, $method)) {
+            return [];
+        }
+
+        try {
+            $values = (array) $exception->{$method}();
+        } catch (Throwable) {
+            return [];
+        }
+
+        $values = array_map(static fn ($value): string => trim((string) $value), $values);
+
+        return array_values(array_unique(array_filter($values, static fn (string $value): bool => $value !== '')));
+    }
+
+    /**
+     * The thing a permission is about: "View:Launchpad" and "page_Launchpad"
+     * both yield "Launchpad".
+     */
+    protected static function permissionSubject(string $permission): ?string
+    {
+        if (str_contains($permission, ':')) {
+            $subject = Str::afterLast($permission, ':');
+        } elseif (Str::startsWith($permission, ['page_', 'widget_'])) {
+            $subject = Str::after($permission, '_');
+        } else {
+            $subject = Str::afterLast($permission, '_');
+        }
+
+        $subject = trim($subject);
+
+        return $subject === '' ? null : $subject;
+    }
+
+    /**
+     * Whether a permission subject names a given resource/page/widget class,
+     * ignoring case, separators, the "Resource" suffix and pluralisation.
+     */
+    protected static function subjectMatchesClass(string $subject, string $class): bool
+    {
+        $needle = Str::lower(str_replace(['_', '-', ' '], '', $subject));
+
+        if ($needle === '') {
+            return false;
+        }
+
+        $basename = class_basename($class);
+
+        foreach (array_unique([$basename, Str::before($basename, 'Resource')]) as $candidate) {
+            $candidate = Str::lower($candidate);
+
+            if ($candidate === '') {
+                continue;
+            }
+
+            if ($candidate === $needle || Str::plural($candidate) === $needle || $candidate === Str::plural($needle)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     protected static function currentGuard(): ?string

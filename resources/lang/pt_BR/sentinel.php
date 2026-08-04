@@ -27,9 +27,19 @@ return [
         'guard' => 'Guard',
         'account' => 'Conta',
         'roles' => 'Seus papéis',
+        'missing_permissions' => 'Permissão faltante|Permissões faltantes',
+        'missing_roles' => 'Papel faltante|Papéis faltantes',
+        'permission_kind' => 'Protege',
         'reason' => 'Motivo',
         'support_prompt' => 'Precisa de ajuda? Fale com o',
         'support_word' => 'suporte',
+    ],
+
+    'kinds' => [
+        'resource' => 'Recurso',
+        'page' => 'Página',
+        'widget' => 'Widget',
+        'custom' => 'Permissão personalizada',
     ],
 
     '500' => [

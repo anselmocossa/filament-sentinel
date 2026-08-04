@@ -132,3 +132,63 @@ it('reads Retry-After from an exception with headers', function () {
 
     expect(Sentinel::retryAfter($exception))->toBe(90);
 });
+
+/**
+ * Stands in for Spatie's UnauthorizedException, which the plugin does not depend
+ * on — detection is by method, not by class.
+ */
+final class FakeUnauthorized extends RuntimeException
+{
+    /** @param array<int, string> $permissions @param array<int, string> $roles */
+    public function __construct(private array $permissions = [], private array $roles = [])
+    {
+        parent::__construct('User does not have the right permissions.');
+    }
+
+    /** @return array<int, string> */
+    public function getRequiredPermissions(): array
+    {
+        return $this->permissions;
+    }
+
+    /** @return array<int, string> */
+    public function getRequiredRoles(): array
+    {
+        return $this->roles;
+    }
+}
+
+it('reads the required permissions off an exception that carries them', function () {
+    $exception = new FakeUnauthorized(['View:Launchpad', 'Update:Product']);
+
+    expect(Sentinel::requiredPermissions($exception))
+        ->toBe(['View:Launchpad', 'Update:Product']);
+});
+
+it('reports nothing required when the exception cannot say', function () {
+    expect(Sentinel::requiredPermissions(new RuntimeException('This action is unauthorized.')))->toBe([])
+        ->and(Sentinel::requiredPermissions(null))->toBe([]);
+});
+
+it('treats every required permission as missing when nobody is signed in', function () {
+    expect(Sentinel::missingPermissions(new FakeUnauthorized(['View:Launchpad'])))
+        ->toBe(['View:Launchpad']);
+});
+
+it('surfaces the missing permission instead of the roles held', function () {
+    $auth = Sentinel::authorization(new FakeUnauthorized(['View:Launchpad']));
+
+    expect($auth)->toHaveKey('missing_permissions')
+        ->and($auth['missing_permissions'])->toBe(['View:Launchpad'])
+        ->and($auth)->not->toHaveKey('roles');
+});
+
+it('classifies underscore-style page and widget permissions', function () {
+    expect(Sentinel::permissionKind('page_Launchpad'))->toBe('page')
+        ->and(Sentinel::permissionKind('widget_StatsOverview'))->toBe('widget');
+});
+
+it('calls a permission custom when no panel claims its subject', function () {
+    expect(Sentinel::permissionKind('AccessModulePos'))->toBe('custom')
+        ->and(Sentinel::permissionKind('View:Launchpad'))->toBe('custom');
+});

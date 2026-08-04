@@ -65,3 +65,34 @@ it('assigns a request id header via middleware', function () {
     $response->assertOk();
     expect($response->headers->get('X-Request-Id'))->not->toBeEmpty();
 });
+
+it('names the missing permission on the 403 instead of the roles held', function () {
+    $exception = new class extends RuntimeException
+    {
+        public function __construct()
+        {
+            parent::__construct('User does not have the right permissions.');
+        }
+
+        /** @return array<int, string> */
+        public function getRequiredPermissions(): array
+        {
+            return ['page_Launchpad'];
+        }
+    };
+
+    $html = view('filament-sentinel::errors.403', ['exception' => $exception])->render();
+
+    expect($html)
+        ->toContain('page_Launchpad')
+        ->toContain(__('sentinel::sentinel.kinds.page'))
+        ->not->toContain(__('sentinel::sentinel.labels.roles'));
+});
+
+it('still shows the roles held when the denial does not name a permission', function () {
+    $html = view('filament-sentinel::errors.403', [
+        'exception' => new RuntimeException('This action is unauthorized.'),
+    ])->render();
+
+    expect($html)->not->toContain(__('sentinel::sentinel.labels.missing_permissions'));
+});

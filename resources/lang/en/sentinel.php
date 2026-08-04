@@ -27,9 +27,19 @@ return [
         'guard' => 'Guard',
         'account' => 'Account',
         'roles' => 'Your roles',
+        'missing_permissions' => 'Missing permission|Missing permissions',
+        'missing_roles' => 'Missing role|Missing roles',
+        'permission_kind' => 'Guards',
         'reason' => 'Reason',
         'support_prompt' => 'Need help? Contact',
         'support_word' => 'support',
+    ],
+
+    'kinds' => [
+        'resource' => 'Resource',
+        'page' => 'Page',
+        'widget' => 'Widget',
+        'custom' => 'Custom permission',
     ],
 
     '500' => [

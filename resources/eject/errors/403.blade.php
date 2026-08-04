@@ -1,17 +1,62 @@
 @php
     $auth = [];
     $user = auth()->user();
+    $e = $exception ?? null;
+
     if ($user) {
         $auth['Account'] = $user->getAuthIdentifier();
-        if (method_exists($user, 'getRoleNames')) {
-            $roles = $user->getRoleNames()->all();
-            if ($roles) {
-                $auth['Your roles'] = implode(', ', $roles);
-            }
+    }
+
+    // What you are missing beats what you already have. Spatie's
+    // UnauthorizedException carries what the request wanted; a bare
+    // AuthorizationException does not, so we never guess.
+    $required = static function (?Throwable $e, string $method): array {
+        if (! $e || ! method_exists($e, $method)) {
+            return [];
+        }
+        try {
+            return array_values(array_filter(array_map('strval', (array) $e->{$method}())));
+        } catch (Throwable) {
+            return [];
+        }
+    };
+
+    $missing = array_values(array_filter(
+        $required($e, 'getRequiredPermissions'),
+        fn (string $p): bool => ! $user || ! $user->can($p),
+    ));
+
+    $missingRoles = array_values(array_filter(
+        $required($e, 'getRequiredRoles'),
+        fn (string $r): bool => ! $user || ! method_exists($user, 'hasRole') || ! $user->hasRole($r),
+    ));
+
+    if ($missing) {
+        $auth['Missing permission'] = implode(', ', $missing);
+
+        // Shield's underscore style names the kind outright; anything else is
+        // custom as far as a standalone view can tell.
+        $auth['Guards'] = match (true) {
+            str_starts_with($missing[0], 'page_') => 'Page',
+            str_starts_with($missing[0], 'widget_') => 'Widget',
+            default => 'Custom permission',
+        };
+    }
+
+    if ($missingRoles) {
+        $auth['Missing role'] = implode(', ', $missingRoles);
+    }
+
+    // Fall back to the roles held only when the denial did not name what it wanted.
+    if (! $missing && ! $missingRoles && $user && method_exists($user, 'getRoleNames')) {
+        $roles = $user->getRoleNames()->all();
+        if ($roles) {
+            $auth['Your roles'] = implode(', ', $roles);
         }
     }
-    if (isset($exception) && $exception->getMessage() !== '') {
-        $auth['Reason'] = $exception->getMessage();
+
+    if ($e && $e->getMessage() !== '') {
+        $auth['Reason'] = $e->getMessage();
     }
 @endphp
 
@@ -33,7 +78,7 @@
             <dl class="sn-rows">
                 @foreach ($auth as $label => $value)
                     <dt>{{ $label }}</dt>
-                    <dd class="{{ $label === 'Reason' ? '' : 'mono' }}">{{ $value }}</dd>
+                    <dd class="{{ in_array($label, ['Reason', 'Guards'], true) ? '' : 'mono' }}">{{ $value }}</dd>
                 @endforeach
             </dl>
         </div>

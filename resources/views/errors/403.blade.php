@@ -29,6 +29,18 @@
                     <dt>{{ __('sentinel::sentinel.labels.account') }}</dt>
                     <dd>{{ $auth['user'] }}</dd>
                 @endisset
+                @isset($auth['missing_permissions'])
+                    <dt>{{ trans_choice('sentinel::sentinel.labels.missing_permissions', count($auth['missing_permissions'])) }}</dt>
+                    <dd>{{ implode(', ', $auth['missing_permissions']) }}</dd>
+                @endisset
+                @isset($auth['kind'])
+                    <dt>{{ __('sentinel::sentinel.labels.permission_kind') }}</dt>
+                    <dd style="font-family:inherit">{{ __('sentinel::sentinel.kinds.'.$auth['kind']) }}</dd>
+                @endisset
+                @isset($auth['missing_roles'])
+                    <dt>{{ trans_choice('sentinel::sentinel.labels.missing_roles', count($auth['missing_roles'])) }}</dt>
+                    <dd>{{ implode(', ', $auth['missing_roles']) }}</dd>
+                @endisset
                 @isset($auth['roles'])
                     <dt>{{ __('sentinel::sentinel.labels.roles') }}</dt>
                     <dd>{{ implode(', ', $auth['roles']) }}</dd>
