@@ -5,6 +5,35 @@ All notable changes to `filament-sentinel` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-08-04
+
+### Added
+- **The 403 now names the permission you are missing, not the roles you hold.**
+  A denied user already knows their own roles; what they need is the permission
+  they are short of. Sentinel reads it off the exception when it carries one —
+  Spatie's `UnauthorizedException` exposes `getRequiredPermissions()` and
+  `getRequiredRoles()`, a bare `AuthorizationException` exposes nothing — and
+  lists only the entries the user actually lacks, since a denial can name
+  several while the user is short of just one.
+- **The page says what the permission guards**: *Resource*, *Page*, *Widget* or
+  *Custom permission*. Shield's `page_` and `widget_` prefixes name the kind
+  outright; anything else has its subject matched against the panel's own
+  registered resources, pages and widgets, so the answer stays correct as those
+  come and go. Unclaimed subjects are reported as custom rather than guessed at.
+- `Sentinel::requiredPermissions()`, `requiredRoles()`, `missingPermissions()`,
+  `missingRoles()` and `permissionKind()` for reuse outside the error pages.
+
+### Changed
+- The roles held are now a **fallback**, shown only when the denial cannot name
+  what it wanted — otherwise they are noise on an otherwise actionable page.
+
+### Notes
+- Detection is **by method, not by class**, so the package still has no
+  dependency on `spatie/laravel-permission`; it simply uses the extra detail
+  when the exception offers it.
+- The ejected `403.blade.php` carries its own inline copy of the logic to stay
+  self-contained. Without a panel to ask, it classifies by prefix only.
+
 ## [1.0.0] - 2026-07-14
 
 First public release.
