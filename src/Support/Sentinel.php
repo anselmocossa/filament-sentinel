@@ -2,6 +2,7 @@
 
 namespace Filament\Sentinel\Support;
 
+use BezhanSalleh\FilamentShield\Facades\FilamentShield;
 use Filament\Facades\Filament;
 use Filament\Panel;
 use Illuminate\Contracts\Support\Htmlable;
@@ -337,15 +338,132 @@ class Sentinel
     }
 
     /**
+     * Route segment -> the ability that page needs. Filament names its resource
+     * routes after the page, which is the only clue a bare AuthorizationException
+     * leaves behind.
+     */
+    protected const ROUTE_ABILITIES = [
+        'index' => 'ViewAny',
+        'create' => 'Create',
+        'edit' => 'Update',
+        'view' => 'View',
+        'delete' => 'Delete',
+    ];
+
+    /**
      * The permissions the denied request required. Spatie's UnauthorizedException
-     * carries them; a bare AuthorizationException does not, so this is empty
-     * whenever the exception cannot tell us — the plugin never guesses.
+     * carries them; a bare AuthorizationException does not, in which case we fall
+     * back to what the Filament route was reaching for — a candidate that is
+     * verified against the user before it is ever shown.
      *
      * @return array<int, string>
      */
     public static function requiredPermissions(?Throwable $exception): array
     {
-        return static::requiredFrom($exception, 'getRequiredPermissions');
+        $carried = static::requiredFrom($exception, 'getRequiredPermissions');
+
+        if ($carried !== []) {
+            return $carried;
+        }
+
+        $inferred = static::inferredPermission();
+
+        return $inferred === null ? [] : [$inferred];
+    }
+
+    /**
+     * The Filament entity the request was reaching for, read off the current
+     * route: Filament denials say only "forbidden", but the route still names
+     * the resource or page and the page still names the ability.
+     *
+     * @return array{kind: 'resource'|'page', entity: string, ability: string}|null
+     */
+    public static function deniedTarget(): ?array
+    {
+        try {
+            $name = request()?->route()?->getName();
+        } catch (Throwable) {
+            return null;
+        }
+
+        if (! $name || ! Str::startsWith($name, 'filament.')) {
+            return null;
+        }
+
+        $panel = static::panel();
+
+        if (! $panel) {
+            return null;
+        }
+
+        try {
+            foreach ($panel->getResources() as $resource) {
+                if (! Str::startsWith($name, $resource::getRouteBaseName().'.')) {
+                    continue;
+                }
+
+                $page = Str::afterLast($name, '.');
+
+                return [
+                    'kind' => 'resource',
+                    'entity' => (string) $resource,
+                    'ability' => static::ROUTE_ABILITIES[$page] ?? 'View',
+                ];
+            }
+
+            foreach ($panel->getPages() as $page) {
+                if ($page::getRouteName() === $name) {
+                    return ['kind' => 'page', 'entity' => (string) $page, 'ability' => 'View'];
+                }
+            }
+        } catch (Throwable) {
+            return null;
+        }
+
+        return null;
+    }
+
+    /**
+     * The permission that denial most likely wanted. Only Shield knows how this
+     * application spells its permissions, so without it we say nothing; and the
+     * candidate is reported only when the user genuinely lacks it, so a wrong
+     * guess stays invisible.
+     */
+    public static function inferredPermission(): ?string
+    {
+        $target = static::deniedTarget();
+
+        if ($target === null || ! class_exists(FilamentShield::class)) {
+            return null;
+        }
+
+        try {
+            $keys = FilamentShield::getDefaultPermissionKeys(
+                $target['entity'],
+                $target['ability'],
+            );
+
+            $permission = array_key_first((array) $keys);
+        } catch (Throwable) {
+            return null;
+        }
+
+        if (! is_string($permission) || $permission === '') {
+            return null;
+        }
+
+        $user = auth()->user();
+
+        if (! $user) {
+            return $permission;
+        }
+
+        try {
+            // Holding it means this was not what the denial was about.
+            return $user->can($permission) ? null : $permission;
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     /**

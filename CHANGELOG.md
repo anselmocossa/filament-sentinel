@@ -5,6 +5,29 @@ All notable changes to `filament-sentinel` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-08-04
+
+### Added
+- **The 403 now names the permission behind a Filament denial too.** 1.1.0 could
+  only speak when the exception carried the detail, which Spatie's
+  `UnauthorizedException` does — but a panel denial throws a bare
+  `AuthorizationException` that says nothing, so the page kept falling back to
+  listing roles precisely where it was needed most. Sentinel now reads the
+  current Filament route instead: the route names the resource or page, the page
+  segment names the ability (`index` -> ViewAny, `create` -> Create, `edit` ->
+  Update, `view` -> View, `delete` -> Delete), and Shield — the only thing that
+  knows how this application spells its permissions — turns the pair into the
+  real key, e.g. `ViewAny:PayrollRun`.
+- `Sentinel::deniedTarget()` and `Sentinel::inferredPermission()`.
+
+### Notes
+- The inferred permission is **verified against the user before it is shown**: if
+  they already hold it, the denial was about something else and Sentinel stays
+  quiet rather than pointing at the wrong thing.
+- Shield is detected, never required — `class_exists()`, like the Spatie check.
+  Without it the page behaves exactly as it did in 1.1.0.
+- What the exception carries still wins over anything inferred.
+
 ## [1.1.0] - 2026-08-04
 
 ### Added

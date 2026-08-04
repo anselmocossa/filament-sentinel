@@ -192,3 +192,16 @@ it('calls a permission custom when no panel claims its subject', function () {
     expect(Sentinel::permissionKind('AccessModulePos'))->toBe('custom')
         ->and(Sentinel::permissionKind('View:Launchpad'))->toBe('custom');
 });
+
+it('has no Filament target outside a panel route', function () {
+    expect(Sentinel::deniedTarget())->toBeNull();
+});
+
+it('infers nothing without Shield to say how permissions are spelled', function () {
+    expect(Sentinel::inferredPermission())->toBeNull();
+});
+
+it('still prefers what the exception carried over anything inferred', function () {
+    expect(Sentinel::requiredPermissions(new FakeUnauthorized(['View:Launchpad'])))
+        ->toBe(['View:Launchpad']);
+});
