@@ -26,11 +26,14 @@ logo and dark mode automatically.
   `<x-filament::button>`, `badge`, `section` and `icon`, on a light theme-aware
   scaffold. No design system to maintain.
 - **Real data, never invented** — content is derived from the actual exception:
-  authorization detail on 403, the missing path on 404, `Retry-After` on 503, and
+  the permission behind a 403, the missing path on 404, `Retry-After` on 503, and
   on 500 the real exception behind a **"View more"** panel — class, location,
   message and a structured, debugger-style stack trace, unwrapped to the root
   cause. Exposure follows `APP_DEBUG` by default; force it on/off with
   `show_exception_details`.
+- **A 403 that says why** — it names the permission the user is missing (e.g.
+  `ViewAny:PayrollRun`) and what it guards, not the roles they hold. See
+  [How the 403 explains a denial](#how-the-403-explains-a-denial).
 - **SAP-style message numbers** (e.g. `SNT-500-087`), stable per error signature —
   the same failure always quotes the same number, easy to give to support.
 - **Request ids** assigned by middleware and echoed on the response, so the id on
@@ -148,6 +151,34 @@ falls back to `config/sentinel.php`.
 | `->homeUrl($url)` | Primary "back to safety" destination |
 | `->codes($array)` | Status codes to brand |
 | `->enabled($bool)` | Disable the whole package |
+
+## How the 403 explains a denial
+
+A denied user already knows their roles; what helps is the reason. The 403 page
+shows the sharpest thing it can say, in this order:
+
+1. **The permission (or role) the user is missing.** Read off the exception when
+   it carries one (Spatie's `UnauthorizedException`), listing only the entries
+   the user actually lacks. When a Filament panel denies with a bare
+   `AuthorizationException`, Sentinel reads the current route instead: the route
+   names the resource or page and the panel, the page names the ability
+   (`index` → ViewAny, `create` → Create, `edit` → Update, `view` → View,
+   `delete` → Delete), and Shield turns the pair into the real key, e.g.
+   `ViewAny:PayrollRun`. Each permission is labelled with what it guards:
+   *Resource*, *Page*, *Widget* or *Custom permission*.
+2. **The page's permission, marked as one the user already holds.** Then the
+   denial came from somewhere else — a plan, a module, a tenant scope — and the
+   page says so, ruling out the obvious suspect.
+3. **The roles held**, only when nothing sharper can be said.
+
+What the exception carries always wins over anything inferred. Spatie and Shield
+are detected, never required: without Shield nothing is inferred from the route,
+and without Spatie no roles are listed.
+
+The same answers are available in code: `Sentinel::authorization($exception)`
+returns the whole context the page renders, and `Sentinel::missingPermissions($exception)`,
+`Sentinel::heldPagePermission()`, `Sentinel::inferredPermission()` and
+`Sentinel::deniedTarget()` each part of it.
 
 ## Publishing & customization
 
