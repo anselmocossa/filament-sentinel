@@ -5,6 +5,11 @@ All notable changes to `filament-sentinel` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Security
+- A security policy in [SECURITY.md](SECURITY.md): private advisory reporting, and what counts as a vulnerability in diagnostic error pages, where a leak while `show_exception_details` is off is the central promise.
+
 ## [1.3.0] - 2026-08-05
 
 ### Added

@@ -214,6 +214,13 @@ immediately.
 composer test
 ```
 
+## Security
+
+Please do not open a public issue for a security problem. Report it through
+[a private advisory](https://github.com/anselmocossa/filament-sentinel/security/advisories/new)
+or by e-mail to anselmo.cossa@enh.co.mz. [SECURITY.md](SECURITY.md) says what is in scope, what to
+include and what to expect.
+
 ## License
 
 MIT. See [LICENSE.md](LICENSE.md).
